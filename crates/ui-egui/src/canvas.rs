@@ -46,6 +46,7 @@ pub(crate) mod page_tools;
 pub(crate) mod pictures;
 mod presenter;
 pub mod rulers;
+mod writing_guides;
 pub mod scroll_speed;
 mod selection;
 pub(super) mod signature_drag;
@@ -908,6 +909,7 @@ struct PageBodyCx<'a> {
     can_copy: bool,
     comments_hidden: bool,
     text_links: bool,
+    show_writing_guides: bool,
     /// No dialog, close prompt or palette over the pages.
     unobstructed: bool,
     /// Every page's size in view space, unturned by the view (`DocView::page_sizes`).
@@ -1433,6 +1435,14 @@ fn page_body(ui: &mut egui::Ui, body: &PageBody<'_>, callbacks: &mut PageCallbac
     let view_picked = session.picked_image;
     let kept = session.area_pick.filter(|_| !session.box_drag.is_active());
     for (page, xf, page_tabs) in &tabs {
+        let painter = ui.painter().with_clip_rect(
+            ui.clip_rect().intersect(body.rect)
+        );
+
+        if cx.show_writing_guides {
+            writing_guides::paint(&painter, xf, 24.0, 0.30);
+        }
+
         let mut overlays =
             PageOverlays::new(*page, *xf, cx.doc, page_tabs, &session.compare_marks, &mut session.flash).highlight_fields(session.highlight_fields);
         if let Some(picked) = view_picked.filter(|p| p.page == *page) {
@@ -1845,6 +1855,7 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
         can_copy: doc.allows_copying(),
         comments_hidden: doc.comments_hidden(),
         text_links: app.text_links,
+        show_writing_guides: app.show_writing_guides,
         unobstructed,
         prefs: &app.comment_prefs,
         redact_hover: (app.redact_prefs.hover_fill, app.redact_prefs.opacity),
